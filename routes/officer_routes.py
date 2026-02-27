@@ -36,3 +36,36 @@ def officer_login_api():
 def officer_logout():
     session.pop('officer_logged_in', None)
     return redirect(url_for('main.home'))
+
+@officer_bp.route('/booth/login', methods=['GET'])
+def booth_login():
+    if session.get('booth_logged_in'):
+        return redirect(url_for('verify.scan_page'))
+    return render_template('booth_login.html')
+
+@officer_bp.route('/booth/login_api', methods=['POST'])
+def booth_login_api():
+    data = request.json
+    username = data.get('username')
+    password = data.get('password')
+    
+    try:
+        conn = sqlite3.connect(DB_PATH)
+        cursor = conn.cursor()
+        cursor.execute("SELECT id FROM officers WHERE username=? AND password=? AND role='Booth Officer'", (username, password))
+        officer = cursor.fetchone()
+        if officer:
+            session['booth_logged_in'] = True
+            return jsonify({'status': 'success'})
+        else:
+            return jsonify({'status': 'error', 'message': 'Invalid credentials or you do not have Booth Officer access'})
+    except Exception as e:
+        return jsonify({'status': 'error', 'message': str(e)})
+    finally:
+        if 'conn' in locals():
+            conn.close()
+
+@officer_bp.route('/booth/logout')
+def booth_logout():
+    session.pop('booth_logged_in', None)
+    return redirect(url_for('main.home'))

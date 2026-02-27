@@ -8,10 +8,6 @@ main_bp = Blueprint('main', __name__)
 def home():
     return render_template('home.html')
 
-@main_bp.route('/admin')
-def admin_page():
-    return render_template('admin.html')
-
 @main_bp.route('/id_cards/<path:filename>')
 def serve_qr(filename):
     return send_from_directory(ID_CARDS_DIR, filename)

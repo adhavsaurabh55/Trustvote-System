@@ -9,11 +9,13 @@ from routes.main_routes import main_bp
 from routes.register_routes import register_bp
 from routes.verify_routes import verify_bp
 from routes.vote_routes import vote_bp
+from routes.admin_routes import admin_bp
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # 1. SETUP
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 app = Flask(__name__, template_folder=TEMPLATE_DIR)
+app.secret_key = 'super_secret_trustvote_key'
 app.config['MAX_CONTENT_LENGTH'] = 32 * 1024 * 1024   # 32MB for base64 images
 
 @app.after_request
@@ -39,6 +41,7 @@ app.register_blueprint(main_bp)
 app.register_blueprint(register_bp)
 app.register_blueprint(verify_bp)
 app.register_blueprint(vote_bp)
+app.register_blueprint(admin_bp)
 
 if __name__ == "__main__":
     app.run(debug=True, host='0.0.0.0', port=5000)

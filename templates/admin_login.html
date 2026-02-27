@@ -27,13 +27,45 @@
         {% endfor %}
       {% endif %}
     {% endwith %}
-    <form method="POST" action="/admin/login">
-        <input type="text" name="username" placeholder="Username" required>
-        <input type="password" name="password" placeholder="Password" required>
+    <form id="loginForm">
+        <input type="text" id="username" placeholder="Username" required>
+        <input type="password" id="password" placeholder="Password" required>
         <button type="submit">Login</button>
     </form>
+    <div id="error-msg" class="alert" style="display:none; margin-top: 15px;"></div>
     <a href="/" class="back-btn">Back to Home</a>
 </div>
+
+<script>
+document.getElementById('loginForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const data = {
+        username: document.getElementById('username').value,
+        password: document.getElementById('password').value
+    };
+    
+    document.getElementById('error-msg').style.display = 'none';
+    
+    try {
+        const res = await fetch('/admin/login_api', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(data)
+        });
+        const result = await res.json();
+        
+        if(result.status === 'success') {
+            window.location.replace('/admin/dashboard');
+        } else {
+            document.getElementById('error-msg').textContent = result.message;
+            document.getElementById('error-msg').style.display = 'block';
+        }
+    } catch(err) {
+        document.getElementById('error-msg').textContent = "Network error";
+        document.getElementById('error-msg').style.display = 'block';
+    }
+};
+</script>
 
 </body>
 </html>

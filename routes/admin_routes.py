@@ -9,17 +9,21 @@ ADMIN_PASSWORD = 'admin123'
 
 @admin_bp.route('/admin/login', methods=['GET', 'POST'])
 def admin_login():
-    if request.method == 'POST':
-        username = request.form.get('username')
-        password = request.form.get('password')
-        
-        if username == ADMIN_USERNAME and password == ADMIN_PASSWORD:
-            session['admin_logged_in'] = True
-            return redirect(url_for('admin.admin_dashboard'))
-        else:
-            flash('Invalid admin credentials', 'error')
-            
+    if session.get('admin_logged_in') and request.method == 'GET':
+        return redirect(url_for('admin.admin_dashboard'))
     return render_template('admin_login.html')
+
+@admin_bp.route('/admin/login_api', methods=['POST'])
+def admin_login_api():
+    data = request.json
+    username = data.get('username')
+    password = data.get('password')
+    
+    if username == ADMIN_USERNAME and password == ADMIN_PASSWORD:
+        session['admin_logged_in'] = True
+        return jsonify({'status': 'success'})
+    else:
+        return jsonify({'status': 'error', 'message': 'Invalid admin credentials'})
 
 @admin_bp.route('/admin/logout')
 def admin_logout():

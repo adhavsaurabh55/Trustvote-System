@@ -22,6 +22,19 @@
             border-radius: 15px;
             box-shadow: 0 10px 30px rgba(0,0,0,0.12);
             height: fit-content;
+            position: relative;
+        }
+        .logout-link {
+            position: absolute;
+            top: 5px;
+            right: 10px;
+            color: red;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 13px;
+            background: #ffe6e6;
+            padding: 4px 8px;
+            border-radius: 6px;
         }
         .page-title {
             text-align: center;
@@ -195,6 +208,7 @@
 </head>
 <body>
 <div class="container">
+    <a href="/officer/logout" class="logout-link">Logout 🚪</a>
     <div class="page-title">🗳️ Voter Registration / मतदार नोंदणी</div>
 
     <form id="regForm">

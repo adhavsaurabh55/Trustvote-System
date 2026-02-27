@@ -2,7 +2,7 @@ import os
 import base64
 import qrcode
 from datetime import datetime
-from flask import Blueprint, request, render_template, jsonify, render_template_string, send_file
+from flask import Blueprint, request, render_template, jsonify, render_template_string, send_file, session, redirect, url_for
 from config import STORAGE_DIR, ID_CARDS_DIR
 from database import get_db_connection
 from utils.card import create_voter_card
@@ -11,10 +11,14 @@ register_bp = Blueprint('register', __name__)
 
 @register_bp.route('/register_page')
 def register_page():
+    if not session.get('officer_logged_in'):
+        return redirect(url_for('officer.officer_login'))
     return render_template('register.html')
 
 @register_bp.route('/register', methods=['POST'])
 def register():
+    if not session.get('officer_logged_in'):
+        return jsonify({"status": "Error", "message": "Unauthorized: Officer not logged in"}), 401
     try:
         data       = request.form
         vid        = data['v_id'].strip()

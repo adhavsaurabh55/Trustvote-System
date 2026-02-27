@@ -10,6 +10,7 @@ from routes.register_routes import register_bp
 from routes.verify_routes import verify_bp
 from routes.vote_routes import vote_bp
 from routes.admin_routes import admin_bp
+from routes.officer_routes import officer_bp
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # 1. SETUP
@@ -45,6 +46,7 @@ app.register_blueprint(register_bp)
 app.register_blueprint(verify_bp)
 app.register_blueprint(vote_bp)
 app.register_blueprint(admin_bp)
+app.register_blueprint(officer_bp)
 
 if __name__ == "__main__":
     app.run(debug=True, host='0.0.0.0', port=5000)

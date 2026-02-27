@@ -1,0 +1,15 @@
+<div style="margin-top: 50px; padding: 20px; border: 2px solid red;">
+    <h3>⚠️ ॲडमिन कंट्रोल (५ वर्षांनंतरची नवीन निवडणूक)</h3>
+    <p>पुढील ५ वर्षांसाठी सर्व मतदारांना पुन्हा पात्र करण्यासाठी खालील बटन दाबा.</p>
+    <button onclick="resetSystem()" style="background: red; color: white; padding: 10px; cursor: pointer;">सिस्टीम रीसेट करा</button>
+</div>
+
+<script>
+function resetSystem() {
+    if(confirm("तुम्ही खात्रीने सर्व मतदारांना पुन्हा पात्र करू इच्छिता?")) {
+        fetch('/reset_system', { method: 'POST' })
+        .then(r => r.json())
+        .then(data => alert(data.message));
+    }
+}
+</script>

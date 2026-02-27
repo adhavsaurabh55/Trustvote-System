@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TrustVote - Government of India</title>
+<style>
+    * { margin:0; padding:0; box-sizing:border-box; font-family:'Times New Roman',serif; }
+    html,body { height:100%; width:100%; overflow:hidden; }
+    .full-screen-interface {
+        width:100vw; height:100vh; background:white;
+        display:flex; flex-direction:column;
+        justify-content:center; align-items:center; position:relative;
+    }
+    .full-screen-interface::before {
+        content:""; position:absolute; top:50%; left:50%;
+        width:550px; height:550px;
+        background:url('/static/logo.png') no-repeat center;
+        background-size:contain; opacity:0.07;
+        transform:translate(-50%,-50%); pointer-events:none; z-index:1;
+    }
+    .language-bar {
+        position:absolute; top:40px; right:40px; z-index:9999;
+        display:flex; background:#0a3d62; padding:8px 15px;
+        border-radius:8px; box-shadow:0 4px 12px rgba(0,0,0,0.4);
+        align-items:center; gap:10px;
+    }
+    .lang-label { color:#fff; font-size:11px; font-weight:bold; text-transform:uppercase; }
+    .lang-btn { cursor:pointer; font-size:14px; font-weight:bold; color:#bbb; padding:4px 12px; border-radius:4px; transition:0.3s; }
+    .active-lang { background:#FF9933!important; color:#000!important; }
+    .tricolor { position:absolute; top:0; left:0; width:100%; height:15px;
+        background:linear-gradient(to right,#FF9933 33%,white 33%,white 66%,#138808 66%); z-index:10; }
+    .logo-img { width:130px; margin-bottom:20px; z-index:10; position:relative; }
+    h1 { font-size:45px; color:#0a3d62; margin-bottom:10px; z-index:10; position:relative; }
+    h2 { font-size:28px; margin-bottom:50px; color:#444; z-index:10; position:relative; }
+    .btn-container { display:flex; gap:30px; z-index:10; position:relative; }
+    .btn { padding:20px 45px; text-decoration:none; font-weight:bold; font-size:20px;
+        border-radius:6px; border:3px solid #0a3d62; transition:0.3s;
+        min-width:230px; text-align:center; box-shadow:0 4px 15px rgba(0,0,0,0.1); }
+    .btn-register { background:#138808; color:white; }
+    .btn-scan     { background:#0a3d62; color:white; }
+    .btn-admin    { background:#FF9933; color:white; }
+    .btn:hover { opacity:0.9; transform:translateY(-5px); box-shadow:0 6px 20px rgba(0,0,0,0.2); }
+    .footer { position:absolute; bottom:40px; font-size:16px; color:#333; font-weight:bold; z-index:10; }
+</style>
+</head>
+<body>
+<div class="full-screen-interface">
+    <div class="tricolor"></div>
+    <div class="language-bar">
+        <span class="lang-label">Language:</span>
+        <span id="mr" class="lang-btn active-lang" onclick="updateLanguage('mr')">मराठी</span>
+        <span id="hi" class="lang-btn" onclick="updateLanguage('hi')">हिंदी</span>
+        <span id="en" class="lang-btn" onclick="updateLanguage('en')">English</span>
+    </div>
+    <img src="/static/logo.png" class="logo-img" alt="Logo">
+    <h1 id="main-h1">भारत सरकार</h1>
+    <h2 id="main-h2">TrustVote - स्मार्ट मतदान प्रणाली</h2>
+    <div class="btn-container">
+        <a href="/register_page" class="btn btn-register" id="btn-1">नवीन नोंदणी</a>
+        <a href="/scan" class="btn btn-scan" id="btn-2">मतदान स्कॅनर</a>
+        <a href="/admin" class="btn btn-admin" id="btn-3">प्रशासन पॅनेल</a>
+    </div>
+    <div class="footer">2026 Government of India | Secure Voting Portal</div>
+</div>
+<script>
+function updateLanguage(lang) {
+    ["mr","hi","en"].forEach(l => document.getElementById(l).classList.remove("active-lang"));
+    document.getElementById(lang).classList.add("active-lang");
+    const trans = {
+        "mr":{ h1:"भारत सरकार", h2:"TrustVote - स्मार्ट मतदान प्रणाली", b1:"नवीन नोंदणी", b2:"मतदान स्कॅनर", b3:"प्रशासन पॅनेल" },
+        "hi":{ h1:"भारत सरकार", h2:"TrustVote - स्मार्ट मतदान प्रणाली", b1:"नया पंजीकरण", b2:"मतदान स्कैनर", b3:"प्रशासन पैनल" },
+        "en":{ h1:"Government of India", h2:"TrustVote - Smart Voting System", b1:"New Registration", b2:"Voting Scanner", b3:"Admin Panel" }
+    };
+    document.getElementById("main-h1").innerText = trans[lang].h1;
+    document.getElementById("main-h2").innerText = trans[lang].h2;
+    document.getElementById("btn-1").innerText   = trans[lang].b1;
+    document.getElementById("btn-2").innerText   = trans[lang].b2;
+    document.getElementById("btn-3").innerText   = trans[lang].b3;
+}
+</script>
+</body>
+</html>

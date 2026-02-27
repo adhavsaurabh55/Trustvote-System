@@ -1,0 +1,23 @@
+# Virtual Environment
+.venv/
+env/
+venv/
+
+# Python Cache Files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Local Database
+# Ignored because it stores live voter registrations and user state
+voters.db
+
+# User Uploads & Generated Content
+# Ignored because these directories act as local storage for live user data
+storage/
+id_cards/
+
+# OS Generated Files
+.DS_Store
+Thumbs.db

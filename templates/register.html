@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TrustVote - Voter Registration</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #e8f4f8, #f0f8e8);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            background: white;
+            width: 100%;
+            max-width: 540px;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+            height: fit-content;
+        }
+        .page-title {
+            text-align: center;
+            color: #1a73e8;
+            font-size: 22px;
+            font-weight: bold;
+            margin-bottom: 24px;
+            padding-bottom: 14px;
+            border-bottom: 2px solid #e8f0fe;
+        }
+        .section-title {
+            font-size: 13px;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: #888;
+            letter-spacing: 1px;
+            margin: 20px 0 10px;
+        }
+        label {
+            font-weight: 600;
+            display: block;
+            margin-top: 14px;
+            color: #333;
+            font-size: 14px;
+        }
+        label span.req { color: red; }
+        input[type=text], select {
+            width: 100%;
+            padding: 11px 13px;
+            margin-top: 5px;
+            border: 1.5px solid #ddd;
+            border-radius: 8px;
+            font-size: 15px;
+            transition: border 0.2s;
+        }
+        input[type=text]:focus, select:focus {
+            outline: none;
+            border-color: #1a73e8;
+        }
+        .name-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .name-row .full { grid-column: 1 / -1; }
+
+        /* Camera Section */
+        .camera-section {
+            background: #f8f9fa;
+            border: 1.5px solid #ddd;
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 16px;
+        }
+        .camera-section .cam-label {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        #video {
+            width: 100%;
+            border-radius: 8px;
+            background: #000;
+            display: block;
+            max-height: 260px;
+            object-fit: cover;
+        }
+        #preview-img {
+            width: 100%;
+            border-radius: 8px;
+            border: 3px solid #28a745;
+            display: none;
+            max-height: 260px;
+            object-fit: cover;
+        }
+        .cam-hint {
+            font-size: 12px;
+            color: #666;
+            margin: 6px 0 10px;
+            text-align: center;
+        }
+        .btn-capture {
+            background: #1a73e8;
+            color: white;
+            border: none;
+            padding: 11px;
+            width: 100%;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 15px;
+            transition: 0.2s;
+        }
+        .btn-capture:hover { background: #1558b0; }
+        .btn-retake {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 11px;
+            width: 100%;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 15px;
+            margin-top: 8px;
+            display: none;
+            transition: 0.2s;
+        }
+        #photo-status {
+            text-align: center;
+            font-size: 13px;
+            font-weight: bold;
+            margin-top: 8px;
+            padding: 6px;
+            border-radius: 6px;
+        }
+        .status-ok  { background: #d4edda; color: #155724; }
+        .status-err { background: #f8d7da; color: #721c24; }
+        .status-wait{ background: #fff3cd; color: #856404; }
+
+        /* Election checkboxes */
+        .election-group {
+            background: #f9f9f9;
+            padding: 14px;
+            border-radius: 10px;
+            margin-top: 14px;
+            border: 1.5px solid #eee;
+        }
+        .election-group .eg-title {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .checkbox-item {
+            margin: 8px 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+        .checkbox-item input { width: auto; }
+
+        .btn-submit {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 15px;
+            width: 100%;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-top: 24px;
+            font-size: 17px;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+        .btn-submit:hover { background: #218838; }
+        .btn-submit:disabled { background: #aaa; cursor: not-allowed; }
+
+        .back-link {
+            display: block;
+            text-align: center;
+            margin-top: 16px;
+            color: #666;
+            text-decoration: none;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="page-title">🗳️ Voter Registration / मतदार नोंदणी</div>
+
+    <form id="regForm">
+
+        <!-- Voter ID -->
+        <div class="section-title">Identity</div>
+        <label>Voter ID Number <span class="req">*</span></label>
+        <input type="text" name="v_id" id="v_id" placeholder="e.g. ABC1234567" required>
+
+        <!-- Name Fields -->
+        <div class="section-title" style="margin-top:18px;">Full Name</div>
+        <div class="name-row">
+            <div>
+                <label>First Name <span class="req">*</span></label>
+                <input type="text" id="first_name" placeholder="First Name" required>
+            </div>
+            <div>
+                <label>Last Name <span class="req">*</span></label>
+                <input type="text" id="last_name" placeholder="Last Name" required>
+            </div>
+            <div class="full">
+                <label>Father's Name <span class="req">*</span></label>
+                <input type="text" id="father_name" placeholder="Father's Full Name" required>
+            </div>
+        </div>
+        <!-- Hidden combined name field -->
+        <input type="hidden" name="name" id="full_name_hidden">
+
+        <!-- Gender -->
+        <label>Gender <span class="req">*</span></label>
+        <select name="gender">
+            <option value="Male">Male / पुरुष</option>
+            <option value="Female">Female / महिला</option>
+            <option value="Other">Other / इतर</option>
+        </select>
+
+        <!-- Elections -->
+        <div class="election-group">
+            <div class="eg-title">📋 Select Eligible Elections:</div>
+            <div class="checkbox-item"><input type="checkbox" name="ls" checked> Lok Sabha / लोकसभा</div>
+            <div class="checkbox-item"><input type="checkbox" name="vs" checked> Vidhan Sabha / विधानसभा</div>
+            <div class="checkbox-item"><input type="checkbox" name="ps"> Panchayat Samiti / पंचायत समिती</div>
+            <div class="checkbox-item"><input type="checkbox" name="zp"> Zilha Parishad / जिल्हा परिषद</div>
+            <div class="checkbox-item"><input type="checkbox" name="gp"> Gram Panchayat / ग्रामपंचायत</div>
+        </div>
+
+        <!-- Photo Capture -->
+        <div class="camera-section" style="margin-top:20px;">
+            <div class="cam-label">📸 Live Photo Capture</div>
+            <video id="video" autoplay playsinline muted></video>
+            <img id="preview-img" alt="Captured Photo">
+            <p class="cam-hint">Look directly at the camera. Make sure your face is clearly visible.</p>
+            <div id="photo-status" class="status-wait">⚠️ Please capture your photo before submitting</div>
+            <button type="button" class="btn-capture" id="btn-capture" onclick="capturePhoto()">
+                📷 Capture Photo
+            </button>
+            <button type="button" class="btn-retake" id="btn-retake" onclick="retakePhoto()">
+                🔄 Retake Photo
+            </button>
+        </div>
+        <input type="hidden" name="photo" id="photo_input">
+
+        <button type="submit" class="btn-submit" id="btn-submit">
+            ✅ Complete Registration
+        </button>
+    </form>
+
+    <a href="/" class="back-link">← Back to Home</a>
+</div>
+
+<script>
+    // ── Start Camera ──
+    const video = document.getElementById('video');
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 640, height: 480 } })
+        .then(stream => { video.srcObject = stream; })
+        .catch(err => {
+            document.getElementById('photo-status').innerText = '❌ Camera not available: ' + err.message;
+            document.getElementById('photo-status').className = 'status-err';
+        });
+
+    // ── Capture Photo ──
+    function capturePhoto() {
+        if (!video.videoWidth) {
+            alert('Camera not ready. Please wait.');
+            return;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width  = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext('2d').drawImage(video, 0, 0);
+
+        const photoData = canvas.toDataURL('image/jpeg', 0.85);
+        document.getElementById('photo_input').value = photoData;
+
+        // Show preview, hide video
+        const preview = document.getElementById('preview-img');
+        preview.src = photoData;
+        preview.style.display = 'block';
+        video.style.display   = 'none';
+
+        document.getElementById('btn-capture').style.display = 'none';
+        document.getElementById('btn-retake').style.display  = 'block';
+        document.getElementById('photo-status').innerText    = '✅ Photo captured successfully!';
+        document.getElementById('photo-status').className    = 'status-ok';
+    }
+
+    // ── Retake Photo ──
+    function retakePhoto() {
+        document.getElementById('photo_input').value         = '';
+        document.getElementById('preview-img').style.display = 'none';
+        video.style.display = 'block';
+        document.getElementById('btn-capture').style.display = 'block';
+        document.getElementById('btn-retake').style.display  = 'none';
+        document.getElementById('photo-status').innerText    = '⚠️ Please capture your photo before submitting';
+        document.getElementById('photo-status').className    = 'status-wait';
+    }
+
+    // ── Form Submit ──
+    document.getElementById('regForm').onsubmit = async function(e) {
+        e.preventDefault();
+
+        // Validate photo
+        const photo = document.getElementById('photo_input').value;
+        if (!photo) {
+            alert('Please capture your photo first!');
+            return;
+        }
+
+        // Validate name fields
+        const firstName  = document.getElementById('first_name').value.trim();
+        const lastName   = document.getElementById('last_name').value.trim();
+        const fatherName = document.getElementById('father_name').value.trim();
+
+        if (!firstName || !lastName || !fatherName) {
+            alert('Please fill in First Name, Last Name, and Father Name.');
+            return;
+        }
+
+        // Combine into full name: "First Last (S/O Father)"
+        const fullName = firstName + ' ' + lastName + ' S/O ' + fatherName;
+        document.getElementById('full_name_hidden').value = fullName;
+
+        const btnSubmit = document.getElementById('btn-submit');
+        btnSubmit.disabled   = true;
+        btnSubmit.innerText  = '⏳ Registering...';
+
+        const formData = new FormData(e.target);
+
+        try {
+            const response = await fetch('/register', {
+                method: 'POST',
+                body: formData
+            });
+            const data = await response.json();
+
+            if (data.status === 'Success') {
+                window.location.href = '/display_card/' + data.v_id;
+            } else {
+                alert('Error: ' + (data.message || 'Registration failed'));
+                btnSubmit.disabled  = false;
+                btnSubmit.innerText = '✅ Complete Registration';
+            }
+        } catch (error) {
+            alert('Network error. Please check if the server is running.');
+            btnSubmit.disabled  = false;
+            btnSubmit.innerText = '✅ Complete Registration';
+        }
+    };
+</script>
+</body>
+</html>

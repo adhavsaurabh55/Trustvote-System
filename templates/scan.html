@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TrustVote - मतदान स्कॅनर</title>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #e8f4f8 0%, #f0f8e8 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .page-header {
+            background: linear-gradient(135deg, #0a3d62, #1a73e8);
+            color: white;
+            text-align: center;
+            padding: 18px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        .page-header h2 { font-size: 24px; }
+        .page-header p  { font-size: 13px; opacity: 0.85; margin-top: 4px; }
+
+        .container {
+            max-width: 680px;
+            margin: auto;
+        }
+
+        /* ── Steps indicator ── */
+        .steps {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0;
+            margin-bottom: 24px;
+        }
+        .step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+        .step-circle {
+            width: 44px; height: 44px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px; font-weight: bold;
+            border: 3px solid #ccc;
+            background: white;
+            color: #999;
+            transition: 0.4s;
+        }
+        .step-circle.active  { border-color: #1a73e8; color: #1a73e8; background: #e8f0fe; }
+        .step-circle.done    { border-color: #138808; background: #138808; color: white; }
+        .step-label { font-size: 11px; color: #666; text-align: center; max-width: 80px; }
+        .step-connector {
+            width: 60px; height: 3px;
+            background: #ccc;
+            margin-bottom: 20px;
+            transition: 0.4s;
+        }
+        .step-connector.done { background: #138808; }
+
+        /* ── Cards ── */
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 24px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            margin-bottom: 16px;
+            display: none;
+        }
+        .card.active { display: block; }
+        .card h3 { color: #0a3d62; margin-bottom: 14px; font-size: 18px; }
+
+        select {
+            width: 100%; padding: 12px; margin: 10px 0 16px;
+            border-radius: 8px; border: 2px solid #ddd; font-size: 15px;
+            background: #f9f9f9;
+        }
+        select:focus { outline: none; border-color: #1a73e8; }
+
+        #reader { border-radius: 10px; overflow: hidden; border: 2px solid #1a73e8; }
+
+        /* ── Face camera area ── */
+        .camera-wrap {
+            position: relative;
+            display: inline-block;
+            width: 100%;
+        }
+        #liveVideo {
+            width: 100%;
+            max-height: 320px;
+            border-radius: 12px;
+            border: 3px solid #1a73e8;
+            background: #000;
+            object-fit: cover;
+        }
+        .face-overlay {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 160px; height: 200px;
+            border: 3px dashed rgba(255,255,255,0.7);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        .face-hint {
+            text-align: center;
+            color: #555;
+            font-size: 13px;
+            margin: 10px 0;
+        }
+
+        /* ── Buttons ── */
+        .btn {
+            display: block; width: 100%;
+            padding: 14px;
+            border: none; border-radius: 10px;
+            font-size: 16px; font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .btn-blue    { background: #1a73e8; color: white; }
+        .btn-green   { background: #138808; color: white; }
+        .btn-orange  { background: #FF9933; color: white; margin-top: 10px; }
+        .btn:hover   { opacity: 0.88; transform: translateY(-2px); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+        /* ── Result box ── */
+        #result {
+            font-weight: bold; font-size: 17px;
+            padding: 16px; border-radius: 10px;
+            margin-top: 16px;
+            text-align: center;
+            display: none;
+        }
+        .res-ok  { background: #d4edda; color: #155724; border: 2px solid #c3e6cb; }
+        .res-err { background: #f8d7da; color: #721c24; border: 2px solid #f5c6cb; }
+        .res-info{ background: #d1ecf1; color: #0c5460; border: 2px solid #bee5eb; }
+
+        /* ── Voter preview card ── */
+        #voterPreview {
+            display: none;
+            background: #f0f8e8;
+            border: 2px solid #138808;
+            border-radius: 10px;
+            padding: 14px;
+            margin: 14px 0;
+        }
+        #voterPreview .vname { font-size: 18px; font-weight: bold; color: #0a3d62; }
+        #voterPreview .vid   { font-size: 13px; color: #555; margin-top: 4px; }
+        #voterPreview .vstatus { margin-top: 8px; font-size: 13px; color: #138808; font-weight: bold; }
+
+        .home-link { display: block; text-align: center; margin-top: 20px; color: #666; text-decoration: none; font-size: 14px; }
+        .home-link:hover { color: #0a3d62; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Header -->
+    <div class="page-header">
+        <h2>🗳️ TrustVote - मतदान स्कॅनर</h2>
+        <p>QR Scan → Face Verify → Vote Record — Three-Step Secure Voting</p>
+    </div>
+
+    <!-- Step Indicators -->
+    <div class="steps">
+        <div class="step">
+            <div class="step-circle active" id="sc1">1</div>
+            <div class="step-label">QR स्कॅन</div>
+        </div>
+        <div class="step-connector" id="conn1"></div>
+        <div class="step">
+            <div class="step-circle" id="sc2">2</div>
+            <div class="step-label">चेहरा पडताळणी</div>
+        </div>
+        <div class="step-connector" id="conn2"></div>
+        <div class="step">
+            <div class="step-circle" id="sc3">✓</div>
+            <div class="step-label">मतदान नोंद</div>
+        </div>
+    </div>
+
+    <!-- STEP 1: Election select + QR scan -->
+    <div class="card active" id="step1Card">
+        <h3>📋 Step 1: निवडणूक निवडा आणि QR स्कॅन करा</h3>
+        <label><b>आजची निवडणूक:</b></label>
+        <select id="election_type">
+            <option value="lok_sabha">लोकसभा (Lok Sabha)</option>
+            <option value="vidhan_sabha">विधानसभा (Vidhan Sabha)</option>
+            <option value="panchayat_samiti">पंचायत समिती</option>
+            <option value="zilha_parishad">जिल्हा परिषद</option>
+            <option value="gram_panchayat">ग्रामपंचायत</option>
+        </select>
+        <div id="reader"></div>
+        <div id="qrResult" class="res-info" style="display:block; margin-top:12px; padding:12px; border-radius:8px; text-align:center; font-weight:bold;">
+            📷 QR कोड कॅमेऱ्यासमोर धरा...
+        </div>
+    </div>
+
+    <!-- STEP 2: Face verification -->
+    <div class="card" id="step2Card">
+        <h3>📸 Step 2: चेहरा पडताळणी (Live Face Match)</h3>
+
+        <div id="voterPreview">
+            <div class="vname" id="previewName">—</div>
+            <div class="vid" id="previewId">Voter ID: —</div>
+            <div class="vstatus">✅ QR Verified — Now verify your face to proceed</div>
+        </div>
+
+        <p class="face-hint">कॅमेऱ्याकडे थेट पहा. चेहरा गोल चौकटीत ठेवा.</p>
+        <div class="camera-wrap">
+            <video id="liveVideo" autoplay playsinline muted></video>
+            <div class="face-overlay"></div>
+        </div>
+        <canvas id="snapCanvas" style="display:none;"></canvas>
+
+        <p class="face-hint" id="cameraStatus" style="color:#1a73e8; font-weight:bold; margin-top:8px;">कॅमेरा सुरू होत आहे...</p>
+
+        <button class="btn btn-blue" id="captureBtn" onclick="captureFace()" disabled style="margin-top:14px;">
+            📸 चेहरा कॅप्चर करा आणि पडताळा
+        </button>
+        <button class="btn btn-orange" onclick="resetAll()">🔄 नव्याने सुरू करा</button>
+
+        <div id="faceResult" class="res-info" style="display:none; margin-top:14px;"></div>
+    </div>
+
+    <!-- STEP 3: Vote confirmed -->
+    <div class="card" id="step3Card">
+        <h3>✅ Step 3: मतदान नोंद</h3>
+        <div id="result"></div>
+        <button class="btn btn-green" onclick="resetAll()" style="margin-top:20px;">🗳️ पुढील मतदार</button>
+    </div>
+
+    <a href="/" class="home-link">← होम पेजवर जा</a>
+</div>
+
+<script>
+// ── State ──
+let currentVoterId  = null;
+let faceVerified    = false;
+let qrScanner       = null;
+let cameraStream    = null;
+let scannerPaused   = false;
+
+// ── QR Scanner ──
+function startQRScanner() {
+    qrScanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: 240 });
+    qrScanner.render(onScanSuccess);
+}
+
+function onScanSuccess(decodedText) {
+    if (scannerPaused) return;
+    scannerPaused = true;
+
+    const vid = decodedText.replace("ID:", "").trim();
+    currentVoterId = vid;
+
+    document.getElementById('qrResult').className = 'res-info';
+    document.getElementById('qrResult').style.display = 'block';
+    document.getElementById('qrResult').innerText = `✅ QR स्कॅन झाला! Voter ID: ${vid}`;
+
+    // Fetch voter name from DB via verify endpoint (dry run)
+    setTimeout(() => goToStep2(vid), 800);
+}
+
+function goToStep2(vid) {
+    // Update step indicators
+    document.getElementById('sc1').className = 'step-circle done';
+    document.getElementById('conn1').className = 'step-connector done';
+    document.getElementById('sc2').className = 'step-circle active';
+
+    // Show voter preview
+    document.getElementById('previewId').innerText = 'Voter ID: ' + vid;
+    document.getElementById('previewName').innerText = 'मतदार माहिती लोड होत आहे...';
+    document.getElementById('voterPreview').style.display = 'block';
+
+    document.getElementById('step1Card').classList.remove('active');
+    document.getElementById('step2Card').classList.add('active');
+
+    // Stop QR scanner
+    if (qrScanner) { try { qrScanner.clear(); } catch(e){} }
+
+    // Start face camera
+    startFaceCamera();
+}
+
+// ── Face Camera ──
+function startFaceCamera() {
+    const video = document.getElementById('liveVideo');
+    const statusEl = document.getElementById('cameraStatus');
+    const captureBtn = document.getElementById('captureBtn');
+
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width:640, height:480 } })
+            .then(stream => {
+                cameraStream = stream;
+                video.srcObject = stream;
+                video.onloadedmetadata = () => {
+                    video.play();
+                    statusEl.innerText = '✅ कॅमेरा तयार आहे. चेहरा कॅप्चर करा.';
+                    statusEl.style.color = '#138808';
+                    captureBtn.disabled = false;
+                };
+            })
+            .catch(err => {
+                statusEl.innerText = '❌ कॅमेरा उपलब्ध नाही: ' + err.message;
+                statusEl.style.color = 'red';
+            });
+    } else {
+        statusEl.innerText = '❌ या ब्राउझरला कॅमेरा समर्थन नाही.';
+        statusEl.style.color = 'red';
+    }
+}
+
+function stopFaceCamera() {
+    if (cameraStream) {
+        cameraStream.getTracks().forEach(t => t.stop());
+        cameraStream = null;
+    }
+}
+
+// ── Capture + Face Verify ──
+function captureFace() {
+    const video  = document.getElementById('liveVideo');
+    const canvas = document.getElementById('snapCanvas');
+    const btn    = document.getElementById('captureBtn');
+    const resDiv = document.getElementById('faceResult');
+
+    if (!video.videoWidth) {
+        showFaceResult('❌ कॅमेरा अद्याप तयार नाही.', 'err');
+        return;
+    }
+
+    canvas.width  = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    const livePhoto = canvas.toDataURL('image/jpeg', 0.85);
+
+    btn.disabled   = true;
+    btn.innerText  = '⏳ पडताळणी होत आहे...';
+    resDiv.style.display = 'block';
+    resDiv.className = 'res-info';
+    resDiv.innerText = '🔍 चेहरा पडताळणी सुरू आहे...';
+
+    fetch('/face_verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ v_id: currentVoterId, live_photo: livePhoto })
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.match) {
+            // Show voter name in preview
+            if (data.name) document.getElementById('previewName').innerText = data.name;
+
+            showFaceResult(data.message, 'ok');
+
+            // Update step indicators
+            document.getElementById('sc2').className = 'step-circle done';
+            document.getElementById('conn2').className = 'step-connector done';
+            document.getElementById('sc3').className = 'step-circle active';
+
+            faceVerified = true;
+            stopFaceCamera();
+
+            // Auto-proceed to vote recording after 1.5s
+            setTimeout(recordVote, 1500);
+        } else {
+            showFaceResult(data.message, 'err');
+            btn.disabled  = false;
+            btn.innerText = '📸 फिर कोशिश करें / Try Again';
+        }
+    })
+    .catch(err => {
+        showFaceResult('❌ नेटवर्क त्रुटी: ' + err, 'err');
+        btn.disabled  = false;
+        btn.innerText = '📸 चेहरा कॅप्चर करा आणि पडताळा';
+    });
+}
+
+function showFaceResult(msg, type) {
+    const el = document.getElementById('faceResult');
+    el.style.display = 'block';
+    el.className = type === 'ok' ? 'res-ok' : (type === 'err' ? 'res-err' : 'res-info');
+    el.innerText = msg;
+}
+
+// ── Vote Recording ──
+function recordVote() {
+    const election = document.getElementById('election_type').value;
+
+    document.getElementById('step2Card').classList.remove('active');
+    document.getElementById('step3Card').classList.add('active');
+
+    const resultDiv = document.getElementById('result');
+    resultDiv.style.display = 'block';
+    resultDiv.className = 'res-info';
+    resultDiv.innerText = '⏳ मतदान नोंदवत आहे...';
+
+    fetch('/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            qr: 'ID:' + currentVoterId,
+            election: election,
+            face_verified: faceVerified
+        })
+    })
+    .then(r => r.json())
+    .then(data => {
+        resultDiv.innerText  = data.message;
+        resultDiv.className  = data.status === 'Success' ? 'res-ok' : 'res-err';
+    })
+    .catch(err => {
+        resultDiv.innerText = '❌ त्रुटी: ' + err;
+        resultDiv.className = 'res-err';
+    });
+}
+
+// ── Reset ──
+function resetAll() {
+    currentVoterId = null;
+    faceVerified   = false;
+    scannerPaused  = false;
+    stopFaceCamera();
+
+    // Reset step indicators
+    document.getElementById('sc1').className = 'step-circle active';
+    document.getElementById('sc2').className = 'step-circle';
+    document.getElementById('sc3').className = 'step-circle';
+    document.getElementById('conn1').className = 'step-connector';
+    document.getElementById('conn2').className = 'step-connector';
+
+    // Reset UI
+    document.getElementById('voterPreview').style.display = 'none';
+    document.getElementById('faceResult').style.display  = 'none';
+    document.getElementById('result').style.display      = 'none';
+    document.getElementById('captureBtn').disabled  = true;
+    document.getElementById('captureBtn').innerText = '📸 चेहरा कॅप्चर करा आणि पडताळा';
+    document.getElementById('cameraStatus').innerText = 'कॅमेरा सुरू होत आहे...';
+    document.getElementById('cameraStatus').style.color = '#1a73e8';
+    document.getElementById('qrResult').innerText = '📷 QR कोड कॅमेऱ्यासमोर धरा...';
+    document.getElementById('qrResult').className = 'res-info';
+
+    // Show step 1
+    document.getElementById('step1Card').classList.add('active');
+    document.getElementById('step2Card').classList.remove('active');
+    document.getElementById('step3Card').classList.remove('active');
+
+    // Restart QR scanner
+    document.getElementById('reader').innerHTML = '';
+    startQRScanner();
+}
+
+// ── Init ──
+startQRScanner();
+</script>
+
+</body>
+</html>

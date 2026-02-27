@@ -1,5 +1,4 @@
 
-
 # Local Database
 # Ignored because it stores live voter registrations and user state
 voters.db

@@ -15,6 +15,16 @@ def init_db():
         gram_panchayat INTEGER,
         reg_date TEXT
     )""")
+    
+    # New table for officers
+    conn.execute("""CREATE TABLE IF NOT EXISTS officers (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        username TEXT UNIQUE NOT NULL,
+        password TEXT NOT NULL,
+        location TEXT NOT NULL,
+        role TEXT NOT NULL
+    )""")
+    
     conn.commit()
     conn.close()
 

@@ -1,6 +1,6 @@
 import os
 import cv2
-from flask import Blueprint, request, render_template, jsonify
+from flask import Blueprint, request, render_template, jsonify, session, redirect, url_for
 from database import get_db_connection
 from utils.face import decode_base64_image, extract_face_roi, compare_faces
 
@@ -8,10 +8,14 @@ verify_bp = Blueprint('verify', __name__)
 
 @verify_bp.route('/scan')
 def scan_page():
+    if not session.get('booth_logged_in'):
+        return redirect(url_for('officer.booth_login'))
     return render_template('scan.html')
 
 @verify_bp.route('/face_verify', methods=['POST'])
 def face_verify():
+    if not session.get('booth_logged_in'):
+        return jsonify({"match": False, "message": "Unauthorized"}), 401
     try:
         req  = request.json
         vid  = req.get('v_id', '').strip()

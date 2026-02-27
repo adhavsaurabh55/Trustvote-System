@@ -1,11 +1,13 @@
 from datetime import datetime, timedelta
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify, session
 from database import get_db_connection
 
 vote_bp = Blueprint('vote', __name__)
 
 @vote_bp.route('/verify', methods=['POST'])
 def verify():
+    if not session.get('booth_logged_in'):
+        return jsonify({"status": "Error", "message": "Unauthorized: Booth Officer not logged in"}), 401
     try:
         req      = request.json
         vid      = req.get('qr', '').replace("ID:", "").strip()

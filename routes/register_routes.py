@@ -25,11 +25,14 @@ def register():
         name       = data['name'].strip()
         photo_data = data['photo']
         today      = datetime.now().strftime('%Y-%m-%d')
-        ls  = 1 if data.get('ls') else 0
-        vs  = 1 if data.get('vs') else 0
-        ps  = 1 if data.get('ps') else 0
-        zp  = 1 if data.get('zp') else 0
-        gp  = 1 if data.get('gp') else 0
+
+        # NULL means "not registered for this election"
+        # 1 means "registered and eligible to vote"
+        ls = 1 if data.get('ls') else None
+        vs = 1 if data.get('vs') else None
+        ps = 1 if data.get('ps') else None
+        zp = 1 if data.get('zp') else None
+        gp = 1 if data.get('gp') else None
 
         # Save photo
         p_path = os.path.join(STORAGE_DIR, vid + ".jpg")
@@ -92,3 +95,4 @@ def display_card(vid):
 def download_card(vid):
     path = os.path.join(ID_CARDS_DIR, vid + "_final_card.png")
     return send_file(path, as_attachment=True)
+

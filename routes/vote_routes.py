@@ -34,6 +34,14 @@ def verify():
         reg_date_str = result[1]
         voter_name   = result[2]
 
+        # NULL means not registered for this election
+        if eligible is None:
+            conn.close()
+            return jsonify({
+                "status":  "Error",
+                "message": voter_name + " is not registered for " + election.replace('_', ' ') + "."
+            })
+
         reg_date    = datetime.strptime(reg_date_str, '%Y-%m-%d')
         expiry_date = reg_date + timedelta(days=5 * 365)
 
@@ -45,7 +53,17 @@ def verify():
             })
 
         if eligible == 1:
+            # Mark as voted (0)
             cursor.execute("UPDATE voters SET " + election + "=0 WHERE v_id=?", (vid,))
+
+            # Log the vote into voted_log table
+            booth_officer = session.get('booth_username', 'Unknown Officer')
+            region = session.get('booth_location', 'Unknown Region')
+            voted_at = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+            cursor.execute(
+                "INSERT INTO voted_log (v_id, voter_name, election, booth_officer, region, voted_at) VALUES (?,?,?,?,?,?)",
+                (vid, voter_name, election.replace('_', ' ').title(), booth_officer, region, voted_at)
+            )
             conn.commit()
             conn.close()
             return jsonify({

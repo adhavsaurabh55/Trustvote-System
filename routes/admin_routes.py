@@ -1,5 +1,5 @@
 import sqlite3
-from flask import Blueprint, render_template, request, redirect, url_for, session, flash, jsonify
+from flask import Blueprint, render_template, request, redirect, url_for, session, jsonify
 from config import DB_PATH
 
 admin_bp = Blueprint('admin', __name__)
@@ -18,7 +18,6 @@ def admin_login_api():
     data = request.json
     username = data.get('username')
     password = data.get('password')
-    
     if username == ADMIN_USERNAME and password == ADMIN_PASSWORD:
         session['admin_logged_in'] = True
         return jsonify({'status': 'success'})
@@ -40,23 +39,20 @@ def admin_dashboard():
 def add_officer():
     if not session.get('admin_logged_in'):
         return jsonify({'status': 'error', 'message': 'Unauthorized'}), 401
-        
     data = request.json
     username = data.get('username')
     password = data.get('password')
     location = data.get('location')
     role = data.get('role')
-    
     if not all([username, password, location, role]):
         return jsonify({'status': 'error', 'message': 'All fields are required'})
-        
     try:
         conn = sqlite3.connect(DB_PATH)
         cursor = conn.cursor()
-        cursor.execute('''
-            INSERT INTO officers (username, password, location, role)
-            VALUES (?, ?, ?, ?)
-        ''', (username, password, location, role))
+        cursor.execute(
+            'INSERT INTO officers (username, password, location, role) VALUES (?, ?, ?, ?)',
+            (username, password, location, role)
+        )
         conn.commit()
         return jsonify({'status': 'success', 'message': f'{role} registered successfully'})
     except sqlite3.IntegrityError:
@@ -66,3 +62,50 @@ def add_officer():
     finally:
         if 'conn' in locals():
             conn.close()
+
+# ── NEW: Fetch all voters to display in admin dashboard ───────────────────────
+@admin_bp.route('/admin/get_voters')
+def get_voters():
+    if not session.get('admin_logged_in'):
+        return jsonify({'status': 'error', 'message': 'Unauthorized'}), 401
+    try:
+        conn = sqlite3.connect(DB_PATH)
+        conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT v_id, name, gender,
+                   lok_sabha, vidhan_sabha, panchayat_samiti,
+                   zilha_parishad, gram_panchayat, reg_date
+            FROM voters
+            ORDER BY reg_date DESC
+        """)
+        voters = [dict(row) for row in cursor.fetchall()]
+        return jsonify({'status': 'success', 'data': voters})
+    except Exception as e:
+        return jsonify({'status': 'error', 'message': str(e)})
+    finally:
+        if 'conn' in locals():
+            conn.close()
+
+# ── NEW: Fetch voted log (booth verified voters) ──────────────────────────────
+@admin_bp.route('/admin/get_voted_log')
+def get_voted_log():
+    if not session.get('admin_logged_in'):
+        return jsonify({'status': 'error', 'message': 'Unauthorized'}), 401
+    try:
+        conn = sqlite3.connect(DB_PATH)
+        conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT id, v_id, voter_name, election, booth_officer, region, voted_at
+            FROM voted_log
+            ORDER BY voted_at DESC
+        """)
+        logs = [dict(row) for row in cursor.fetchall()]
+        return jsonify({'status': 'success', 'data': logs})
+    except Exception as e:
+        return jsonify({'status': 'error', 'message': str(e)})
+    finally:
+        if 'conn' in locals():
+            conn.close()
+
